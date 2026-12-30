@@ -17,4 +17,14 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
+
+// 忽略 Element Plus 在路由/页面卸载瞬间对已销毁浮层调用 getBoundingClientRect 的无害竞态异常
+app.config.errorHandler = (err, _instance, info) => {
+  const msg = err instanceof Error ? err.message : String(err)
+  if (msg.includes('getBoundingClientRect') && info !== 'render function') {
+    return
+  }
+  console.error('[FixFlow]', err, info)
+}
+
 app.mount('#app')

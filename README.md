@@ -2,6 +2,70 @@
 
 面向家电/设备维修服务企业的全流程数字化 SaaS 平台，覆盖「客户报修 → 受理审核 → 智能派单 → 上门服务 → 配件领用 → 报价收款 → 合同保养 → 售后评价回访 → 经营分析」的完整闭环，并内置多租户隔离、平台运营（租户/套餐/订单）与系统管理能力。
 
+## 演示视频
+
+一段约 4 分 40 秒的全功能演示视频，含**中文语音讲解**与**中文字幕**，依次展示登录、经营看板、客户、设备、工单全流程、派单推荐、上门服务、配件库存、财务结算、合同保修、售后评价、AI 维修中心、经营分析、通知、系统管理、平台管理、技师移动工作台与客户在线报修共 19 个场景。
+
+<video src="docs/demo/fixflow-demo.mp4" controls preload="metadata" width="100%"></video>
+
+> 若当前页面无法直接播放，可点击下方链接下载或在新标签页打开：[下载全功能演示视频（MP4，约 6.6 MB）](docs/demo/fixflow-demo.mp4)
+
+## 功能截图
+
+### 登录与经营看板
+
+| 登录工作台（多角色演示账号） | 经营看板（实时统计与图表） |
+| --- | --- |
+| ![登录](docs/screenshots/01-login.png) | ![经营看板](docs/screenshots/02-dashboard.png) |
+
+### 客户与设备资产
+
+| 客户管理 | 设备资产 |
+| --- | --- |
+| ![客户管理](docs/screenshots/03-customer.png) | ![设备资产](docs/screenshots/04-device.png) |
+
+### 工单、派单与上门服务
+
+| 工单管理 | 工单详情（状态时间线 / 报价收款） |
+| --- | --- |
+| ![工单管理](docs/screenshots/05-workorder.png) | ![工单详情](docs/screenshots/06-workorder-detail.png) |
+
+| 派单调度（智能推荐） | 上门服务 |
+| --- | --- |
+| ![派单调度](docs/screenshots/07-dispatch.png) | ![上门服务](docs/screenshots/08-service.png) |
+
+### 库存与财务
+
+| 配件库存 | 财务结算 |
+| --- | --- |
+| ![配件库存](docs/screenshots/09-inventory.png) | ![财务结算](docs/screenshots/10-finance.png) |
+
+### 合同与售后
+
+| 合同保修 | 售后评价 |
+| --- | --- |
+| ![合同保修](docs/screenshots/11-contract.png) | ![售后评价](docs/screenshots/12-aftersale.png) |
+
+### AI、分析与通知
+
+| AI 维修中心 | 经营分析 |
+| --- | --- |
+| ![AI 维修中心](docs/screenshots/13-ai.png) | ![经营分析](docs/screenshots/14-analysis.png) |
+
+| 通知消息 | 系统管理（用户 / 权限） |
+| --- | --- |
+| ![通知消息](docs/screenshots/15-notification.png) | ![系统管理](docs/screenshots/16-system.png) |
+
+### 平台管理、移动端与公开报修
+
+| 平台管理（租户管理） | 技师移动工作台 |
+| --- | --- |
+| ![平台管理](docs/screenshots/17-platform.png) | ![技师移动工作台](docs/screenshots/18-mobile.png) |
+
+| 客户在线报修 | |
+| --- | --- |
+| ![客户在线报修](docs/screenshots/19-public-repair.png) | |
+
 ## 功能概览
 
 | 模块 | 能力 |
@@ -47,6 +111,9 @@ fixflow/
 │   ├── nginx.conf
 │   ├── vite.config.ts
 │   └── src/{api,components,layouts,router,stores,styles,types,utils,views}
+├── docs/                            # 演示素材
+│   ├── demo/fixflow-demo.mp4        # 带字幕与语音讲解的全功能演示视频
+│   └── screenshots/                 # 19 张各功能页面高清截图
 ├── .env.example                     # 环境变量示例
 ├── docker-compose.yml               # 容器化一键部署
 └── README.md

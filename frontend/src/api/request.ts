@@ -50,7 +50,8 @@ service.interceptors.response.use(
       localStorage.removeItem('fixflow_user')
       if (!redirecting && !location.pathname.startsWith('/login') && !location.pathname.startsWith('/repair')) {
         redirecting = true
-        ElMessage.error(message || '登录已过期，请重新登录')
+        // 先关闭所有消息再跳转，避免卸载瞬间 popper 测量已销毁 DOM 引发 getBoundingClientRect 异常
+        ElMessage.closeAll()
         const redirect = encodeURIComponent(location.pathname + location.search)
         location.href = `/login?redirect=${redirect}`
       }
