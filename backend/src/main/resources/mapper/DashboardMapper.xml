@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fixflow.mapper.DashboardMapper">
+
+    <select id="selectOverview" resultType="java.util.LinkedHashMap">
+        select
+            (select count(*) from wko_order o where o.created_at &gt;= #{todayStart} and o.created_at &lt; #{tomorrowStart}) as "todayNewOrders",
+            (select count(*) from wko_order o where o.status = 'PENDING_DISPATCH') as "pendingDispatch",
+            (select count(*) from wko_order o where o.status = 'PENDING_ACCEPT') as "pendingAccept",
+            (select count(*) from wko_order o where o.status = 'PENDING_VISIT') as "pendingVisit",
+            (select count(*) from wko_order o where o.status in ('IN_SERVICE','PENDING_QUOTE','PENDING_CONFIRM','PENDING_PARTS','PENDING_REVIEW')) as "inService",
+            (select count(*) from wko_order o where o.status in ('COMPLETED','CLOSED') and o.completed_at &gt;= #{start} and o.completed_at &lt; #{end}) as "completedCount",
+            (select count(*) from wko_order o where o.status = 'CANCELLED' and o.created_at &gt;= #{start} and o.created_at &lt; #{end}) as "cancelledCount",
+            (select count(*) from wko_order o where o.status not in ('COMPLETED','CANCELLED','CLOSED') and o.sla_deadline is not null and o.sla_deadline &lt; #{now}) as "timeoutOrders",
+            ((select coalesce(sum(p.amount), 0) from fin_payment p where p.paid_at &gt;= #{todayStart} and p.paid_at &lt; #{tomorrowStart})
+              - (select coalesce(sum(r.amount), 0) from fin_refund r where r.created_at &gt;= #{todayStart} and r.created_at &lt; #{tomorrowStart})) as "todayRevenue",
+            ((select coalesce(sum(p.amount), 0) from fin_payment p where p.paid_at &gt;= #{monthStart})
+              - (select coalesce(sum(r.amount), 0) from fin_refund r where r.created_at &gt;= #{monthStart})) as "monthRevenue",
+            (select coalesce(sum(greatest(q.total - coalesce(p.paid, 0) + coalesce(r.refunded, 0), 0)), 0)
+               from (select distinct on (order_id) order_id, total_amount as total
+                     from fin_quote where status = 'CONFIRMED' order by order_id, version desc) q
+               left join (select order_id, sum(amount) as paid from fin_payment group by order_id) p on p.order_id = q.order_id
+               left join (select order_id, sum(amount) as refunded from fin_refund group by order_id) r on r.order_id = q.order_id
+               join wko_order o on o.id = q.order_id and o.status not in ('CANCELLED')
+            ) as "unpaidAmount",
+            (select coalesce(round(avg(rv.rating_overall)::numeric, 2), 0) from aft_review rv where rv.created_at &gt;= #{start} and rv.created_at &lt; #{end}) as "avgSatisfaction",
+            (select count(*) from wko_order o where o.created_at &gt;= #{start} and o.created_at &lt; #{end}) as "totalOrders",
+            (select coalesce(round(avg(extract(epoch from (o.completed_at - o.created_at)) / 60.0)::numeric, 1), 0)
+               from wko_order o where o.completed_at &gt;= #{start} and o.completed_at &lt; #{end}) as "avgHandleMinutes",
+            (select coalesce(sum(l.quantity * coalesce(m.purchase_price, l.unit_cost, 0)), 0)
+               from inv_stock_log l left join inv_material m on m.id = l.material_id
+               where l.type = 'OUT' and l.order_id is not null and l.created_at &gt;= #{start} and l.created_at &lt; #{end}) as "repairCost"
+    </select>
+
+    <select id="selectOrderTrend" resultType="java.util.LinkedHashMap">
+        select to_char(o.created_at, 'YYYY-MM-DD') as "date",
+               count(*) as "created",
+               count(*) filter (where o.status in ('COMPLETED','CLOSED')) as "completed"
+        from wko_order o
+        where o.created_at &gt;= #{start} and o.created_at &lt; #{end}
+        group by 1
+        order by 1
+    </select>
+
+    <select id="selectRevenueTrend" resultType="java.util.LinkedHashMap">
+        select t.day as "date", sum(t.amount) as "revenue"
+        from (
+            select to_char(p.paid_at, 'YYYY-MM-DD') as day, p.amount as amount
+            from fin_payment p where p.paid_at &gt;= #{start} and p.paid_at &lt; #{end}
+            union all
+            select to_char(r.created_at, 'YYYY-MM-DD') as day, -r.amount as amount
+            from fin_refund r where r.created_at &gt;= #{start} and r.created_at &lt; #{end}
+        ) t
+        group by t.day
+        order by t.day
+    </select>
+
+    <select id="selectStatusDistribution" resultType="java.util.LinkedHashMap">
+        select o.status as "status", count(*) as "count"
+        from wko_order o
+        where o.created_at &gt;= #{start} and o.created_at &lt; #{end}
+        group by o.status
+        order by 2 desc
+    </select>
+
+    <select id="selectFaultDistribution" resultType="java.util.LinkedHashMap">
+        select coalesce(nullif(o.fault_category, ''), '未分类') as "category", count(*) as "count"
+        from wko_order o
+        where o.created_at &gt;= #{start} and o.created_at &lt; #{end}
+        group by 1
+        order by 2 desc
+        limit 8
+    </select>
+
+    <select id="selectTechnicianWorkload" resultType="java.util.LinkedHashMap">
+        select u.nickname as "technicianName",
+               u.id as "technicianId",
+               count(o.id) as "total",
+               count(o.id) filter (where o.status in ('COMPLETED','CLOSED')) as "completed",
+               coalesce(round(avg(r.rating_overall)::numeric, 2), 0) as "avgRating"
+        from wko_order o
+        join sys_user u on u.id = o.technician_id
+        left join aft_review r on r.order_id = o.id
+        where o.technician_id is not null
+          and o.created_at &gt;= #{start} and o.created_at &lt; #{end}
+        group by u.id, u.nickname
+        order by "completed" desc, "total" desc
+        limit 10
+    </select>
+
+    <select id="selectSatisfactionTrend" resultType="java.util.LinkedHashMap">
+        select to_char(r.created_at, 'YYYY-MM-DD') as "date",
+               round(avg(r.rating_overall)::numeric, 2) as "rating",
+               count(*) as "count"
+        from aft_review r
+        where r.created_at &gt;= #{start} and r.created_at &lt; #{end}
+        group by 1
+        order by 1
+    </select>
+
+    <select id="selectMaterialConsumption" resultType="java.util.LinkedHashMap">
+        select m.name as "materialName",
+               m.unit as "unit",
+               coalesce(sum(l.quantity), 0) as "quantity",
+               coalesce(sum(l.quantity * coalesce(m.purchase_price, l.unit_cost, 0)), 0) as "amount"
+        from inv_stock_log l
+        join inv_material m on m.id = l.material_id
+        where l.type = 'OUT'
+          and l.created_at &gt;= #{start} and l.created_at &lt; #{end}
+        group by m.name, m.unit
+        order by "quantity" desc
+        limit 10
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+# 测试环境配置：使用独立的 fixflow_test 数据库和 Redis db 15，避免污染开发数据
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fixflow_test
+    username: postgres
+    password: "123456"
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: "qwe123"
+      database: 15
+  flyway:
+    clean-disabled: false
+
+fixflow:
+  jwt:
+    secret: "fixflow-test-jwt-secret-0123456789abcdef0123456789abcdef"
+  storage:
+    local-path: ./target/test-uploads
+    public-base-url: http://localhost:18080/files
+
+logging:
+  level:
+    root: WARN
+    com.fixflow: INFO

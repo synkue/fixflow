@@ -1,0 +1,43 @@
+# ---- Java / Maven ----
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# ---- Node / Frontend ----
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/e2e/.auth/
+
+# ---- Sensitive configuration ----
+.env
+.env.local
+backend/src/main/resources/application-local.yml
+frontend/.env.local
+*.pem
+*.key
+*.p12
+*.jks
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# ---- Runtime ----
+logs/
+uploads/
+backend/logs/
+backend/uploads/
+*.pid
+
+# ---- Misc ----
+node_modules/
+*.tmp
